@@ -1,0 +1,59 @@
+# Rendered on container start by the nginx image entrypoint (see Dockerfile).
+# DEX_MAINTENANCE=on (also true, yes, 1) replaces the whole site with the
+# maintenance page.
+map "${DEX_MAINTENANCE}" $dex_maintenance {
+    "~*^(on|true|yes|1)$" 1;
+    default 0;
+}
+
+server {
+    listen 80;
+    server_name localhost;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    error_page 503 /maintenance.html;
+    # A 404 redirected to /index.html may hit the maintenance 503 next.
+    recursive_error_pages on;
+
+    location / {
+        if ($dex_maintenance) {
+            return 503;
+        }
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Load balancer health check: stays 200 during maintenance, so the targets
+    # remain healthy while they serve the maintenance page.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    # The app's service worker precaches index.html and serves it for every
+    # navigation, so returning users would keep the cached app. During
+    # maintenance the browser's update check gets a worker that unregisters
+    # itself, clears the caches and reloads the open tabs.
+    location = /service-worker.js {
+        if ($dex_maintenance) {
+            rewrite ^ /maintenance/service-worker.js last;
+        }
+    }
+
+    location ^~ /maintenance/ {
+        internal;
+        root /usr/share/nginx;
+        add_header Cache-Control "no-store" always;
+    }
+
+    # Also reachable directly, so the page can be previewed while the site is up.
+    location = /maintenance.html {
+        root /usr/share/nginx/maintenance;
+        add_header Cache-Control "no-store" always;
+        add_header Retry-After "3600" always;
+    }
+
+    error_page 404 /index.html;
+}
