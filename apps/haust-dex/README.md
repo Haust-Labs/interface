@@ -62,6 +62,21 @@ REACT_APP_NETWORK=mainnet yarn build
 
 Work lands in `main` (deployed to dev). To release, merge `main` into `mainnet` and push a `release-v*` tag. Use merge commits, never squash or rebase, and never commit to `mainnet` directly.
 
+## Maintenance mode
+
+The Docker image can replace the whole site with a static maintenance page (`nginx/maintenance.html`) without a rebuild. Set the container env `DEX_MAINTENANCE=on` (`true`, `yes` and `1` work too) and restart the pod: every path returns `503` with that page. Any other value (the default is `off`) serves the app as usual. The page is also available at `/maintenance.html` for a preview.
+
+While maintenance is on:
+
+- `/healthz` still returns `200`, so the load balancer keeps the pods healthy;
+- `/service-worker.js` returns `nginx/service-worker.js`, which removes the app's service worker and its caches and reloads open tabs. Without it, returning users would keep getting the precached app. After maintenance the app registers its worker again.
+
+The value lives in `env.DEX_MAINTENANCE` of the `dex-frontend` Helm values in `Haust-Labs/haust-infra` (keep it quoted). Locally:
+
+```bash
+docker run -p 3000:80 -e DEX_MAINTENANCE=on <image>
+```
+
 ## Start the local development
 
 5. Run the web:
