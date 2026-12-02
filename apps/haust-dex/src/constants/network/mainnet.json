@@ -5,7 +5,7 @@
   "label": "Haust Network",
   "walletChainName": "HAUST Network",
   "rpcUrl": "https://haust-network-rpc.eu-north-2.gateway.fm",
-  "explorerUrl": "https://haust-network-blockscout.eu-north-2.gateway.fm",
+  "explorerUrl": "https://haustscan.com",
   "subgraphUrl": "https://graph.haust.app/subgraphs/name/haust-mainnet/uniswap-v3",
   "tokenListUrl": "https://raw.githubusercontent.com/Haust-Labs/haust-dex-tokenlist/refs/heads/mainnet/tokenlist.json",
   "contracts": {
